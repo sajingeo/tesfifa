@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚽ World Cup Live — Tesla Edition</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚽</text></svg>">
+<title>⚽ Live Scores — Tesla Edition</title>
+<link rel="icon" id="favicon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚽</text></svg>">
 <style>
   :root {
     --bg: #07090f;
@@ -33,12 +33,22 @@
   .wrap { max-width: 1760px; margin: 0 auto; padding: 20px 28px 60px; }
 
   /* ---------- top bar ---------- */
-  .topbar { display: flex; align-items: center; gap: 20px; padding: 6px 4px 18px; }
+  .topbar { display: flex; align-items: center; gap: 20px; padding: 6px 4px 18px; flex-wrap: wrap; }
   .brand { font-size: 26px; font-weight: 800; letter-spacing: .06em; display: flex; align-items: center; gap: 12px; white-space: nowrap; }
   .brand .ball { display: inline-block; font-size: 30px; animation: spin 14s linear infinite; }
+  .brand.nfl .ball { animation: none; }
   @keyframes spin { to { transform: rotate(360deg); } }
   .brand small { font-weight: 600; color: var(--muted); font-size: 15px; letter-spacing: .18em; }
   .topbar .spacer { flex: 1; }
+  .sports { display: flex; gap: 10px; }
+  .sportbtn {
+    min-height: 64px; min-width: 148px; padding: 0 26px;
+    font-size: 20px; font-weight: 800; letter-spacing: .12em;
+    background: var(--panel); color: var(--muted); border: 1.5px solid var(--border); border-radius: 999px;
+    cursor: pointer; font-family: inherit; transition: transform .18s ease, border-color .2s ease, background .2s ease, color .2s ease;
+  }
+  .sportbtn:active { transform: scale(.96); }
+  .sportbtn.sel { background: rgba(0,212,126,.13); color: var(--accent); border-color: var(--accent); box-shadow: 0 0 24px rgba(0,212,126,.12); }
   .refresh { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 15px; font-weight: 600; }
   .ring { width: 34px; height: 34px; transform: rotate(-90deg); }
   .ring circle { fill: none; stroke-width: 4; }
@@ -85,7 +95,9 @@
   .team img { width: 96px; height: 96px; object-fit: contain; filter: drop-shadow(0 6px 18px rgba(0,0,0,.5)); animation: pop .5s ease both; }
   @keyframes pop { from { transform: scale(.6); opacity: 0;} to { transform: scale(1); opacity: 1;} }
   .team .nm { font-size: 40px; font-weight: 800; letter-spacing: .01em; line-height: 1.1; }
+  .team .meta { margin-top: 6px; font-size: 15px; color: var(--muted); font-weight: 700; letter-spacing: .06em; }
   .team .scorers { margin-top: 8px; font-size: 15.5px; color: var(--muted); line-height: 1.55; font-weight: 600; }
+  .team.poss .nm::after { content: " 🏈"; font-size: 22px; }
   .mid { text-align: center; min-width: 300px; }
   .bigscore { font-size: 96px; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: .02em; line-height: 1; display: flex; align-items: center; justify-content: center; gap: 22px; }
   .bigscore .num { display: inline-block; }
@@ -96,6 +108,20 @@
   .clockline { margin-top: 12px; font-size: 22px; font-weight: 800; letter-spacing: .12em; display: inline-flex; align-items: center; gap: 12px; padding: 8px 22px; border-radius: 999px; background: rgba(255,255,255,.07); }
   .clockline.live { color: var(--live); background: rgba(255,59,92,.12); }
   .venue { margin-top: 12px; color: var(--muted); font-size: 15px; font-weight: 600; letter-spacing: .04em; }
+  .sitbar { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 16px; position: relative; }
+  .sitpill {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(255,255,255,.07); border: 1.5px solid var(--border); border-radius: 999px;
+    padding: 10px 18px; font-size: 18px; font-weight: 800; letter-spacing: .04em;
+  }
+  .sitpill.rz { border-color: rgba(255,59,92,.55); background: rgba(255,59,92,.12); color: #ff8ba0; }
+  .sitpill.poss { border-color: rgba(255,197,66,.4); background: rgba(255,197,66,.1); color: var(--gold); }
+  .lastplay { margin-top: 12px; color: var(--muted); font-size: 16px; font-weight: 600; line-height: 1.45; max-width: 920px; margin-left: auto; margin-right: auto; position: relative; }
+  .lscore { margin: 18px auto 0; border-collapse: collapse; position: relative; font-variant-numeric: tabular-nums; }
+  .lscore th, .lscore td { padding: 6px 14px; text-align: center; font-size: 16px; font-weight: 800; }
+  .lscore th { color: var(--muted); font-size: 13px; letter-spacing: .12em; }
+  .lscore td.tm { text-align: left; letter-spacing: .08em; }
+  .lscore td.tot { color: var(--gold); }
 
   /* key events strip */
   .kstrip { display: flex; gap: 10px; overflow-x: auto; margin-top: 20px; padding: 4px 2px; scrollbar-width: none; position: relative; }
@@ -142,6 +168,11 @@
   .fitem.red { border-color: rgba(255,59,92,.55); background: rgba(255,59,92,.07); }
   .fitem.sub { border-color: rgba(100,150,255,.35); }
   .fitem.whistle { background: var(--panel-strong); font-weight: 700; }
+  .drivehd {
+    display: flex; align-items: center; gap: 14px; padding: 8px 8px 2px;
+    font-size: 15px; font-weight: 800; letter-spacing: .1em; color: var(--muted);
+  }
+  .drivehd .dbar { width: 10px; height: 10px; border-radius: 50%; }
 
   /* ---------- stats ---------- */
   .stats { background: var(--panel); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 30px 40px; }
@@ -160,6 +191,7 @@
   .sbar i { display: block; height: 100%; border-radius: 999px; transition: width .9s cubic-bezier(.3,1,.3,1); }
   .sbar.home i { background: var(--home-color, #4078ff); }
   .sbar.away i { background: var(--away-color, #ff5470); }
+  .statnote { text-align: center; color: var(--muted); font-size: 14px; font-weight: 800; letter-spacing: .16em; margin-bottom: 18px; }
 
   /* ---------- lineups ---------- */
   .pitchwrap { background: var(--panel); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 26px; }
@@ -195,6 +227,18 @@
   .subs .away .subrow { flex-direction: row-reverse; }
   .subrow .j { width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.08); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; flex: 0 0 auto; }
   .subrow .on { color: var(--accent); font-size: 14px; font-weight: 800; }
+
+  /* ---------- NFL leaders ---------- */
+  .leaders { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .lcard { background: var(--panel); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 26px 28px; }
+  .lcard h3 { font-size: 22px; font-weight: 800; margin-bottom: 8px; display: flex; align-items: center; gap: 12px; }
+  .lcard h3 img { width: 36px; height: 36px; object-fit: contain; }
+  .lcard.away h3 { flex-direction: row-reverse; text-align: right; }
+  .lrow { display: flex; justify-content: space-between; gap: 16px; padding: 14px 0; border-top: 1px solid rgba(255,255,255,.05); }
+  .lcard.away .lrow { flex-direction: row-reverse; text-align: right; }
+  .lrow .cat { color: var(--muted); font-size: 14px; font-weight: 800; letter-spacing: .12em; }
+  .lrow .who { font-size: 20px; font-weight: 800; margin-top: 4px; }
+  .lrow .val { font-size: 18px; font-weight: 700; color: var(--gold); align-self: center; white-space: nowrap; }
 
   /* ---------- goal overlay ---------- */
   .goalfx {
@@ -285,13 +329,19 @@
     .srow { grid-template-columns: 70px 1fr 150px 1fr 70px; }
     .player { width: 84px; }
     .player .shirt { width: 40px; height: 40px; font-size: 16px; }
+    .leaders { grid-template-columns: 1fr; }
+    .sportbtn { min-width: 120px; font-size: 18px; }
   }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="topbar">
-    <div class="brand"><span class="ball">⚽</span> WORLD CUP LIVE <small id="roundLbl"></small></div>
+    <div class="brand" id="brand"><span class="ball" id="brandIcon">⚽</span> <span id="brandName">WORLD CUP LIVE</span> <small id="roundLbl"></small></div>
+    <div class="sports" id="sports">
+      <button class="sportbtn sel" data-sport="fifa" id="sportFifa">⚽ FIFA</button>
+      <button class="sportbtn" data-sport="nfl" id="sportNfl">🏈 NFL</button>
+    </div>
     <div class="spacer"></div>
     <div class="refresh">
       <span id="refreshLbl">updating…</span>
@@ -304,7 +354,7 @@
   <div id="main"></div>
 
   <div class="foot">
-    <span>Powered by <a href="https://www.espn.com/soccer/" target="_blank" rel="noopener">ESPN</a></span>
+    <span>Powered by <a id="espnLink" href="https://www.espn.com/soccer/" target="_blank" rel="noopener">ESPN</a></span>
     <span class="sep">·</span>
     <a class="coffee" href="https://buymeacoffee.com/sajingeo" target="_blank" rel="noopener">☕ Buy me a coffee</a>
     <span class="sep">·</span>
@@ -316,7 +366,7 @@
   <div>
     <div class="big">🚗</div>
     <h2>Made for your Tesla</h2>
-    <p>Open <span class="url">whileyoucharge.app</span> on your Tesla's browser to follow the World Cup live while parked or charging.</p>
+    <p>Open <span class="url">whileyoucharge.app</span> on your Tesla's browser to follow FIFA and NFL games live while parked or charging.</p>
   </div>
 </div>
 
@@ -331,7 +381,7 @@
 
 <div class="goalfx" id="goalfx">
   <div class="inner">
-    <div class="word">GOAL!</div>
+    <div class="word" id="goalWord">GOAL!</div>
     <div class="who" id="goalWho"></div>
   </div>
 </div>
@@ -350,32 +400,74 @@ if (!document.body.classList.contains("phone")) {
 document.getElementById("safetyOk").addEventListener("click", () => {
   document.getElementById("safety").classList.remove("on");
 });
-const API = "https://site.api.espn.com/apis/site/v2/sports/soccer/fifa.world";
+
+const SPORTS = {
+  fifa: {
+    api: "https://site.api.espn.com/apis/site/v2/sports/soccer/fifa.world",
+    espn: "https://www.espn.com/soccer/",
+    icon: "⚽",
+    brand: "WORLD CUP LIVE",
+    title: "⚽ World Cup Live — Tesla Edition",
+    emptyIcon: "🏟️",
+    empty: "No matches scheduled",
+  },
+  nfl: {
+    api: "https://site.api.espn.com/apis/site/v2/sports/football/nfl",
+    espn: "https://www.espn.com/nfl/",
+    icon: "🏈",
+    brand: "NFL LIVE",
+    title: "🏈 NFL Live — Tesla Edition",
+    emptyIcon: "🏈",
+    empty: "No NFL games on the board",
+  },
+};
+
 const R = 14, CIRC = 2 * Math.PI * R;
 document.getElementById("ringBar").setAttribute("stroke-dasharray", CIRC);
 
+function initialSport() {
+  const q = new URLSearchParams(location.search).get("sport");
+  if (q === "nfl" || q === "fifa") return q;
+  try {
+    const saved = localStorage.getItem("tesfifa.sport");
+    if (saved === "nfl" || saved === "fifa") return saved;
+  } catch {}
+  return "fifa";
+}
+
 const state = {
+  sport: initialSport(),
   events: [],            // scoreboard events
   selId: null,           // selected event id
   summary: null,         // summary of selected event
   tab: "feed",
   lastScores: {},        // eventId -> "h-a" for goal detection
   countdown: 0, interval: 20,
+  weekLbl: "",
 };
 
 /* ---------------- utilities ---------------- */
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+const sportCfg = () => SPORTS[state.sport] || SPORTS.fifa;
+const API = () => sportCfg().api;
+const isNfl = () => state.sport === "nfl";
 
 function comp(ev) { return ev.competitions?.[0] || ev; }
 function sides(c) {
-  const h = c.competitors.find(x => x.homeAway === "home");
-  const a = c.competitors.find(x => x.homeAway === "away");
+  const comps = c.competitors || [];
+  const h = comps.find(x => x.homeAway === "home") || comps[0];
+  const a = comps.find(x => x.homeAway === "away") || comps[1];
   return [h, a];
 }
 function stateOf(c) { return c.status?.type?.state || "pre"; }
+function selectedEvent() { return state.events.find(e => String(e.id) === String(state.selId)); }
 function logo(team) {
-  return team?.logos?.[0]?.href || team?.logo || `https://a.espncdn.com/i/teamlogos/countries/500/${(team?.abbreviation||"").toLowerCase()}.png`;
+  if (team?.logos?.[0]?.href) return team.logos[0].href;
+  if (team?.logo) return team.logo;
+  const abbr = (team?.abbreviation || "").toLowerCase();
+  if (isNfl()) return `https://a.espncdn.com/i/teamlogos/nfl/500/${abbr}.png`;
+  return `https://a.espncdn.com/i/teamlogos/countries/500/${abbr}.png`;
 }
 function teamColor(team, fallback) {
   let c = team?.color ? "#" + team.color : fallback;
@@ -387,10 +479,32 @@ function teamColor(team, fallback) {
   }
   return c;
 }
+function recordOf(side) {
+  const recs = side?.records || side?.record || [];
+  const tot = recs.find(r => r.type === "total") || recs[0];
+  return tot?.summary || tot?.displayValue || "";
+}
 function statusText(c) {
   const st = c.status, t = st?.type;
-  if (t?.state === "in") return st.displayClock || "LIVE";
-  if (t?.state === "post") return t.shortDetail || "FT";
+  if (isNfl()) {
+    const detail = `${t?.detail || ""} ${t?.shortDetail || ""} ${t?.description || ""}`.toLowerCase();
+    if (t?.state === "in") {
+      if (detail.includes("halftime")) return "HALFTIME";
+      if (detail.includes("end of")) return (t.shortDetail || t.detail || "END OF QUARTER").toUpperCase();
+      const period = st.period || 0;
+      const clock = st.displayClock;
+      const q = period > 4 ? "OT" : (period ? "Q" + period : "");
+      if (clock && q) return q + " · " + clock;
+      return t.shortDetail || t.detail || "LIVE";
+    }
+    if (t?.state === "post") {
+      const d = t.shortDetail || t.detail || "Final";
+      return /ot/i.test(d) ? "FINAL/OT" : "FINAL";
+    }
+  } else {
+    if (t?.state === "in") return st.displayClock || "LIVE";
+    if (t?.state === "post") return t.shortDetail || "FT";
+  }
   const d = new Date(c.date || c.startDate);
   return d.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })
     + " · " + d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -423,6 +537,55 @@ function feedClass(text) {
   if (t.includes("missed") && t.includes("penalty")) return ["🥅", "yellow"];
   return ["", ""];
 }
+function nflPlayClass(p) {
+  const t = ((p.type || {}).text || "").toLowerCase();
+  if (p.scoringPlay && t.includes("touchdown")) return ["🏈", "goal"];
+  if (p.scoringPlay && (t.includes("field goal") || t.includes("extra point") || t.includes("two-point"))) return ["🥅", "goal"];
+  if (p.scoringPlay) return ["🏈", "goal"];
+  if (p.isTurnover || t.includes("interception") || t.includes("fumble")) return ["💥", "red"];
+  if (p.isPenalty || t.includes("penalty")) return ["🚩", "yellow"];
+  if (t.includes("sack")) return ["💢", ""];
+  if (t.includes("timeout") || t.includes("end period") || t.includes("end of") || t.includes("halftime")) return ["⏱", "whistle"];
+  if (t.includes("kickoff") || t.includes("punt")) return ["👟", ""];
+  return ["", ""];
+}
+function nflScoreIcon(txt) {
+  const t = (txt || "").toLowerCase();
+  if (t.includes("touchdown")) return ["🏈", "goal"];
+  if (t.includes("field goal") || t.includes("safety") || t.includes("extra point")) return ["🥅", "goal"];
+  return ["🏈", "goal"];
+}
+function periodLabel(n) {
+  if (!n) return "";
+  return n > 4 ? "OT" : "Q" + n;
+}
+function clockLabel(p) {
+  const q = periodLabel(p?.period?.number);
+  const c = p?.clock?.displayValue || "";
+  return q && c ? q + " " + c : (c || q || "·");
+}
+function possSeconds(v) {
+  const m = String(v || "").match(/(\d+):(\d+)/);
+  return m ? (+m[1]) * 60 + (+m[2]) : (parseFloat(v) || 0);
+}
+function nflDrives(s) {
+  const dr = s.drives || {};
+  const prev = (dr.previous || []).slice();
+  const cur = dr.current;
+  if (cur && !prev.some(d => String(d.id) === String(cur.id))) prev.push(cur);
+  return prev;
+}
+
+function applySportChrome() {
+  const cfg = sportCfg();
+  document.title = cfg.title;
+  $("brand").classList.toggle("nfl", isNfl());
+  $("brandIcon").textContent = cfg.icon;
+  $("brandName").textContent = cfg.brand;
+  $("espnLink").href = cfg.espn;
+  $("favicon").href = `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>${cfg.icon}</text></svg>`;
+  document.querySelectorAll(".sportbtn").forEach(b => b.classList.toggle("sel", b.dataset.sport === state.sport));
+}
 
 /* ---------------- fetching ---------------- */
 async function getJSON(url) {
@@ -433,26 +596,37 @@ async function getJSON(url) {
 
 async function refresh() {
   try {
-    const sb = await getJSON(API + "/scoreboard");
+    const sb = await getJSON(API() + "/scoreboard");
     $("errBox").style.display = "none";
     state.events = (sb.events || []).slice().sort((a, b) => {
       const rank = e => ({ in: 0, pre: 1, post: 2 }[stateOf(comp(e))] ?? 3);
       return rank(a) - rank(b) || new Date(comp(a).date) - new Date(comp(b).date);
     });
-    const round = sb.leagues?.[0]?.season?.type?.name;
-    $("roundLbl").textContent = round ? "· " + round.toUpperCase() : "";
+    if (isNfl()) {
+      const wk = sb.week?.number;
+      const season = sb.leagues?.[0]?.season?.type?.name;
+      state.weekLbl = wk ? "· WEEK " + wk : (season ? "· " + season.toUpperCase() : "");
+    } else {
+      const round = sb.leagues?.[0]?.season?.type?.name;
+      state.weekLbl = round ? "· " + round.toUpperCase() : "";
+    }
+    $("roundLbl").textContent = state.weekLbl;
 
-    if (!state.selId || !state.events.find(e => e.id === state.selId)) {
+    if (!state.selId || !state.events.find(e => String(e.id) === String(state.selId))) {
       state.selId = state.events[0]?.id || null;
     }
     detectGoals();
     renderChips();
 
     if (state.selId) {
-      state.summary = await getJSON(API + "/summary?event=" + state.selId);
+      state.summary = await getJSON(API() + "/summary?event=" + state.selId);
       renderMain();
     } else {
-      $("main").innerHTML = `<div class="empty"><div class="big">🏟️</div>No matches scheduled for ${esc(new Date().toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" }))}.<br>Check back on the next matchday!</div>`;
+      const day = new Date().toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
+      const extra = isNfl()
+        ? "Check back on the next game day!"
+        : "Check back on the next matchday!";
+      $("main").innerHTML = `<div class="empty"><div class="big">${sportCfg().emptyIcon}</div>${esc(sportCfg().empty)} for ${esc(day)}.<br>${extra}</div>`;
     }
     const anyLive = state.events.some(e => stateOf(comp(e)) === "in");
     state.interval = anyLive ? 20 : 90;
@@ -468,20 +642,31 @@ function detectGoals() {
   for (const ev of state.events) {
     const c = comp(ev);
     const [h, a] = sides(c);
+    if (!h || !a) continue;
     const key = `${h?.score ?? ""}-${a?.score ?? ""}`;
     const prev = state.lastScores[ev.id];
     if (prev !== undefined && prev !== key && stateOf(c) === "in") {
       const [ph, pa] = prev.split("-").map(Number);
-      const scorer = (+h.score > ph) ? h : (+a.score > pa) ? a : null;
-      if (scorer) celebrate(scorer.team?.displayName || "");
+      const homeDelta = (+h.score || 0) - (ph || 0);
+      const awayDelta = (+a.score || 0) - (pa || 0);
+      const scorer = homeDelta > 0 ? h : (awayDelta > 0 ? a : null);
+      const delta = Math.max(homeDelta, awayDelta);
+      if (scorer) {
+        if (isNfl()) {
+          if (delta >= 6) celebrate(scorer.team?.displayName || "", "TOUCHDOWN!");
+        } else {
+          celebrate(scorer.team?.displayName || "", "GOAL!");
+        }
+      }
     }
     state.lastScores[ev.id] = key;
   }
 }
 
 /* ---------------- goal celebration ---------------- */
-function celebrate(teamName) {
+function celebrate(teamName, word) {
   const fx = $("goalfx");
+  $("goalWord").textContent = word || (isNfl() ? "TOUCHDOWN!" : "GOAL!");
   $("goalWho").textContent = teamName;
   fx.querySelectorAll(".confetti").forEach(n => n.remove());
   const colors = ["#00d47e", "#ffc542", "#4078ff", "#ff5470", "#ffffff"];
@@ -506,26 +691,46 @@ function renderChips() {
   box.innerHTML = state.events.map(ev => {
     const c = comp(ev);
     const [h, a] = sides(c);
+    if (!h || !a) return "";
     const live = stateOf(c) === "in";
-    const sel = ev.id === state.selId;
+    const pre = stateOf(c) === "pre";
+    const sel = String(ev.id) === String(state.selId);
+    const scoreBit = (isNfl() && pre)
+      ? `<span class="sc">vs</span>`
+      : `<span class="sc">${esc(h.score ?? "")}${h.score != null ? " – " : "vs"}${esc(a.score ?? "")}</span>`;
     return `<div class="chip ${sel ? "sel" : ""}" data-id="${ev.id}">
       <div class="row"><img src="${logo(h.team)}" alt=""> ${esc(h.team.abbreviation)}
-        <span class="sc">${esc(h.score ?? "")}${h.score != null ? " – " : "vs"}${esc(a.score ?? "")}</span>
+        ${scoreBit}
         ${esc(a.team.abbreviation)} <img src="${logo(a.team)}" alt=""></div>
       <div class="st ${live ? "live" : ""}">${live ? '<span class="dot"></span>' : ""}${esc(statusText(c))}</div>
     </div>`;
   }).join("");
   box.querySelectorAll(".chip").forEach(el => el.addEventListener("click", async () => {
-    if (state.selId === el.dataset.id) return;
+    if (String(state.selId) === String(el.dataset.id)) return;
     state.selId = el.dataset.id;
     renderChips();
     $("main").style.opacity = ".4";
-    try { state.summary = await getJSON(API + "/summary?event=" + state.selId); renderMain(); } catch {}
+    try { state.summary = await getJSON(API() + "/summary?event=" + state.selId); renderMain(); } catch {}
     $("main").style.opacity = "1";
   }));
 }
 
+function bindTabs() {
+  document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => {
+    state.tab = b.dataset.t;
+    document.querySelectorAll(".tab").forEach(x => x.classList.toggle("sel", x === b));
+    document.querySelectorAll(".pane").forEach(x => x.classList.toggle("sel", x.id === "pane-" + state.tab));
+    if (state.tab === "stats") animateBars();
+  }));
+  if (state.tab === "stats") animateBars();
+}
+
 function renderMain() {
+  if (isNfl()) renderNflMain();
+  else renderFifaMain();
+}
+
+function renderFifaMain() {
   const s = state.summary;
   if (!s) return;
   const c = s.header.competitions[0];
@@ -540,6 +745,8 @@ function renderMain() {
     .map(k => `⚽ ${esc(k.participants?.[0]?.athlete?.displayName || "")} ${esc(k.clock?.displayValue || "")}`)
     .join("<br>");
 
+  if (renderMain._id !== String(state.selId)) renderMain._sc = {};
+  renderMain._id = String(state.selId);
   const prevScores = renderMain._sc || {};
   const bump = (id, val) => prevScores[id] !== undefined && prevScores[id] !== val ? "bump" : "";
   renderMain._sc = { h: h.score, a: a.score };
@@ -582,13 +789,129 @@ function renderMain() {
   <div class="pane ${state.tab === "stats" ? "sel" : ""}" id="pane-stats">${renderStats(s, h, a)}</div>
   <div class="pane ${state.tab === "lineup" ? "sel" : ""}" id="pane-lineup">${renderLineups(s)}</div>`;
 
-  document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => {
-    state.tab = b.dataset.t;
-    document.querySelectorAll(".tab").forEach(x => x.classList.toggle("sel", x === b));
-    document.querySelectorAll(".pane").forEach(x => x.classList.toggle("sel", x.id === "pane-" + state.tab));
-    if (state.tab === "stats") animateBars();
-  }));
-  if (state.tab === "stats") animateBars();
+  bindTabs();
+}
+
+function nflSituation() {
+  const ev = selectedEvent();
+  return ev ? (comp(ev).situation || null) : null;
+}
+function nflBroadcast() {
+  const ev = selectedEvent();
+  const c = ev ? comp(ev) : null;
+  const names = (c?.broadcasts || []).flatMap(b => b.names || []);
+  return names[0] || "";
+}
+function linescoreTable(h, a, evH, evA) {
+  const hs = evH?.linescores || h.linescores || [];
+  const as_ = evA?.linescores || a.linescores || [];
+  const n = Math.max(hs.length, as_.length, 0);
+  if (!n) return "";
+  const heads = Array.from({ length: Math.max(n, 4) }, (_, i) => i < 4 ? String(i + 1) : "OT");
+  const cell = (arr, i) => esc(arr[i]?.displayValue ?? (arr[i]?.value != null ? String(arr[i].value) : "–"));
+  const row = (side, arr) => `<tr><td class="tm">${esc(side.team.abbreviation)}</td>${heads.map((_, i) => `<td>${i < arr.length ? cell(arr, i) : "–"}</td>`).join("")}<td class="tot">${esc(side.score ?? "–")}</td></tr>`;
+  return `<table class="lscore"><thead><tr><th></th>${heads.map(h => `<th>${h}</th>`).join("")}<th>T</th></tr></thead><tbody>${row(a, as_)}${row(h, hs)}</tbody></table>`;
+}
+
+function renderNflMain() {
+  const s = state.summary;
+  if (!s) return;
+  const c = s.header.competitions[0];
+  const [h, a] = sides(c);
+  const ev = selectedEvent();
+  const evC = ev ? comp(ev) : c;
+  const [evH, evA] = sides(evC);
+  const hc = teamColor(h.team, "#4078ff"), ac = teamColor(a.team, "#ff5470");
+  document.documentElement.style.setProperty("--home-color", hc);
+  document.documentElement.style.setProperty("--away-color", ac);
+  const live = stateOf(c) === "in" || stateOf(evC) === "in";
+  const pre = stateOf(evC) === "pre";
+  const sit = nflSituation();
+  const possId = sit?.possession != null ? String(sit.possession) : "";
+  const scoring = s.scoringPlays || [];
+  const scorers = side => scoring
+    .filter(k => String(k.team?.id) === String(side.team.id))
+    .map(k => {
+      const [ic] = nflScoreIcon(k.type?.text);
+      return `${ic} ${esc(k.text || k.type?.text || "")} · ${esc(periodLabel(k.period?.number))} ${esc(k.clock?.displayValue || "")}`;
+    })
+    .join("<br>");
+
+  if (renderMain._id !== String(state.selId)) renderMain._sc = {};
+  renderMain._id = String(state.selId);
+  const prevScores = renderMain._sc || {};
+  const bump = (id, val) => !pre && prevScores[id] !== undefined && prevScores[id] !== val ? "bump" : "";
+  renderMain._sc = { h: h.score, a: a.score };
+
+  const homeRec = recordOf(evH) || recordOf(h);
+  const awayRec = recordOf(evA) || recordOf(a);
+  const venueBits = [
+    s.gameInfo?.venue?.fullName || "",
+    s.gameInfo?.venue?.address?.city || "",
+    nflBroadcast(),
+  ].filter(Boolean);
+
+  let sitHtml = "";
+  if (live && sit) {
+    const possTeam = [h, a].find(x => String(x.team.id) === possId);
+    sitHtml = `<div class="sitbar">
+      ${sit.downDistanceText ? `<span class="sitpill ${sit.isRedZone ? "rz" : ""}">${esc(sit.downDistanceText)}</span>` : ""}
+      ${possTeam ? `<span class="sitpill poss">🏈 ${esc(possTeam.team.abbreviation)} BALL</span>` : ""}
+      ${sit.homeTimeouts != null ? `<span class="sitpill">${esc(h.team.abbreviation)} TO ${esc(sit.homeTimeouts)} · ${esc(a.team.abbreviation)} TO ${esc(sit.awayTimeouts)}</span>` : ""}
+    </div>
+    ${sit.lastPlay?.text ? `<div class="lastplay">${esc(sit.lastPlay.text)}</div>` : ""}`;
+  }
+
+  if (state.tab === "lineup") state.tab = "leaders";
+
+  $("main").innerHTML = `
+  <div class="hero"><div class="glow"></div>
+    <div class="scoreline">
+      <div class="team home ${possId && String(h.team.id) === possId ? "poss" : ""}">
+        <img src="${logo(h.team)}" alt="">
+        <div>
+          <div class="nm">${esc(h.team.displayName)}</div>
+          ${homeRec ? `<div class="meta">${esc(homeRec)}</div>` : ""}
+          <div class="scorers">${scorers(h)}</div>
+        </div>
+      </div>
+      <div class="mid">
+        <div class="bigscore">
+          <span class="num ${bump("h", h.score)}">${esc(pre ? "–" : (h.score ?? "–"))}</span>
+          <span class="sep">:</span>
+          <span class="num ${bump("a", a.score)}">${esc(pre ? "–" : (a.score ?? "–"))}</span>
+        </div>
+        <div class="clockline ${live ? "live" : ""}">${live ? '<span class="dot"></span>' : ""}${esc(statusText(evC))}</div>
+        ${sitHtml}
+        ${!pre ? linescoreTable(h, a, evH, evA) : ""}
+        <div class="venue">${esc(venueBits.join(" · "))}</div>
+      </div>
+      <div class="team away ${possId && String(a.team.id) === possId ? "poss" : ""}">
+        <img src="${logo(a.team)}" alt="">
+        <div>
+          <div class="nm">${esc(a.team.displayName)}</div>
+          ${awayRec ? `<div class="meta">${esc(awayRec)}</div>` : ""}
+          <div class="scorers">${scorers(a)}</div>
+        </div>
+      </div>
+    </div>
+    <div class="kstrip">${scoring.map(k => {
+      const [ic, cls] = nflScoreIcon(k.type?.text);
+      return `<span class="kev ${cls}"><span class="min">${esc(periodLabel(k.period?.number))} ${esc(k.clock?.displayValue || "")}</span> ${ic} ${esc(k.team?.abbreviation || "")} ${esc(k.type?.abbreviation || k.type?.text || "")}</span>`;
+    }).join("")}</div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab ${state.tab === "feed" ? "sel" : ""}" data-t="feed">▶ PLAY-BY-PLAY</button>
+    <button class="tab ${state.tab === "stats" ? "sel" : ""}" data-t="stats">📊 STATS</button>
+    <button class="tab ${state.tab === "leaders" ? "sel" : ""}" data-t="leaders">🏅 LEADERS</button>
+  </div>
+
+  <div class="pane ${state.tab === "feed" ? "sel" : ""}" id="pane-feed">${renderNflFeed(s, h, a)}</div>
+  <div class="pane ${state.tab === "stats" ? "sel" : ""}" id="pane-stats">${renderNflStats(s, h, a, pre)}</div>
+  <div class="pane ${state.tab === "leaders" ? "sel" : ""}" id="pane-leaders">${renderNflLeaders(s, h, a, pre)}</div>`;
+
+  bindTabs();
 }
 
 function renderFeed(s) {
@@ -617,14 +940,62 @@ function renderFeed(s) {
   }).join("") + `</div>`;
 }
 
+function renderNflFeed(s, h, a) {
+  const drives = nflDrives(s);
+  if (!drives.length) return `<div class="empty"><div class="big">📝</div>Play-by-play will appear here at kickoff.</div>`;
+  const hc = teamColor(h.team, "#4078ff"), ac = teamColor(a.team, "#ff5470");
+  const colorOf = (id) => String(id) === String(h.team.id) ? hc : (String(id) === String(a.team.id) ? ac : null);
+  const blocks = [];
+  let i = 0;
+  for (const d of drives.slice().reverse()) {
+    const tc = colorOf(d.team?.id);
+    const result = d.displayResult || d.result || (d === s.drives?.current ? "IN PROGRESS" : "");
+    blocks.push(`<div class="drivehd">${tc ? `<span class="dbar" style="background:${tc}"></span>` : ""} ${esc((d.team?.abbreviation || "").toUpperCase())} DRIVE · ${esc(d.description || "")}${result ? " · " + esc(String(result).toUpperCase()) : ""}</div>`);
+    const plays = (d.plays || []).slice().reverse();
+    for (const p of plays) {
+      const [ic, cls] = nflPlayClass(p);
+      const pid = p.start?.team?.id || d.team?.id;
+      const pc = colorOf(pid);
+      blocks.push(`<div class="fitem ${cls}" style="animation-delay:${Math.min(i * 20, 400)}ms">
+        ${pc ? `<span class="tbar" style="background:${pc}"></span>` : ""}
+        <span class="min">${esc(clockLabel(p))}</span>
+        ${ic ? `<span class="ic">${ic}</span>` : ""}
+        <span>${esc(p.text || p.type?.text || "")}</span>
+      </div>`);
+      i++;
+      if (i >= 90) break;
+    }
+    if (i >= 90) break;
+  }
+  return `<div class="feed">` + blocks.join("") + `</div>`;
+}
+
 const STAT_ROWS = [
   ["possessionPct", "POSSESSION %"], ["totalShots", "SHOTS"], ["shotsOnTarget", "ON TARGET"],
   ["wonCorners", "CORNERS"], ["accuratePasses", "PASSES COMPLETED"], ["foulsCommitted", "FOULS"],
   ["offsides", "OFFSIDES"], ["yellowCards", "YELLOW CARDS"], ["redCards", "RED CARDS"], ["saves", "SAVES"],
 ];
+const NFL_STAT_ROWS = [
+  ["firstDowns", "FIRST DOWNS"], ["totalYards", "TOTAL YARDS"], ["netPassingYards", "PASSING YARDS"],
+  ["rushingYards", "RUSHING YARDS"], ["completionAttempts", "COMP / ATT"], ["thirdDownEff", "3RD DOWN"],
+  ["turnovers", "TURNOVERS"], ["totalPenaltiesYards", "PENALTIES"], ["sacksYardsLost", "SACKS"],
+  ["redZoneAttempts", "RED ZONE"],
+];
+const NFL_PRE_STAT_ROWS = [
+  ["totalPointsPerGame", "POINTS / GAME"], ["yardsPerGame", "YARDS / GAME"],
+  ["passingYardsPerGame", "PASS YDS / GAME"], ["rushingYardsPerGame", "RUSH YDS / GAME"],
+  ["totalPointsPerGameAllowed", "PTS ALLOWED / GAME"], ["yardsPerGameAllowed", "YDS ALLOWED / GAME"],
+];
+function statEntry(team, name) {
+  return (team?.statistics || []).find(x => x.name === name) || null;
+}
 function statOf(team, name) {
-  const s = (team?.statistics || []).find(x => x.name === name);
+  const s = statEntry(team, name);
   return s ? parseFloat(s.displayValue) || 0 : null;
+}
+function statDisplay(team, name) {
+  const s = statEntry(team, name);
+  return s ? s.displayValue : null;
 }
 function renderStats(s, h, a) {
   const teams = s.boxscore?.teams || [];
@@ -652,10 +1023,66 @@ function renderStats(s, h, a) {
       <div class="pbar"><span class="h" data-w="${ph}"></span><span class="a"></span></div>
     </div>${rows}</div>`;
 }
+function renderNflStats(s, h, a, pre) {
+  const teams = s.boxscore?.teams || [];
+  const th = teams.find(t => t.team?.id === h.team.id) || teams.find(t => t.homeAway === "home");
+  const ta = teams.find(t => t.team?.id === a.team.id) || teams.find(t => t.homeAway === "away");
+  if (!th || !ta || !(th.statistics || []).length) return `<div class="empty"><div class="big">📊</div>Stats will appear here at kickoff.</div>`;
+  const rowsFor = pre ? NFL_PRE_STAT_ROWS : NFL_STAT_ROWS;
+  let head = pre ? `<div class="statnote">SEASON AVERAGES</div>` : "";
+  if (!pre) {
+    const phs = possSeconds(statDisplay(th, "possessionTime"));
+    const pas = possSeconds(statDisplay(ta, "possessionTime"));
+    const tot = phs + pas || 1;
+    const ph = Math.round(phs / tot * 100), pa = 100 - ph;
+    head = `<div class="possess">
+      <div class="lbl">TIME OF POSSESSION</div>
+      <div class="vals"><span>${esc(statDisplay(th, "possessionTime") || "0:00")}</span><span>${esc(statDisplay(ta, "possessionTime") || "0:00")}</span></div>
+      <div class="pbar"><span class="h" data-w="${ph}"></span><span class="a"></span></div>
+    </div>`;
+  }
+  let rows = "";
+  for (const [name, label] of rowsFor) {
+    const dh = statDisplay(th, name), da = statDisplay(ta, name);
+    if (dh == null && da == null) continue;
+    const vh = parseFloat(dh) || 0, va = parseFloat(da) || 0;
+    const max = Math.max(vh, va, 1);
+    rows += `<div class="srow">
+      <div class="v">${esc(dh ?? "–")}</div>
+      <div class="sbar home"><i data-w="${vh / max * 100}"></i></div>
+      <div class="n">${label}</div>
+      <div class="sbar away"><i data-w="${va / max * 100}"></i></div>
+      <div class="v away">${esc(da ?? "–")}</div>
+    </div>`;
+  }
+  if (!rows) return `<div class="empty"><div class="big">📊</div>Stats will appear here at kickoff.</div>`;
+  return `<div class="stats">${head}${rows}</div>`;
+}
 function animateBars() {
   requestAnimationFrame(() => {
     document.querySelectorAll("#pane-stats [data-w]").forEach(el => { el.style.width = el.dataset.w + "%"; });
   });
+}
+
+function renderNflLeaders(s, h, a, pre) {
+  const leaders = s.leaders || [];
+  const card = (side, cls) => {
+    const block = leaders.find(L => String(L.team?.id) === String(side.team.id));
+    const cats = (block?.leaders || []).filter(c => (c.leaders || []).length);
+    if (!cats.length) return "";
+    return `<div class="lcard ${cls}">
+      <h3><img src="${logo(side.team)}" alt=""> ${esc(side.team.displayName)}</h3>
+      ${cats.map(c => {
+        const ld = c.leaders[0];
+        return `<div class="lrow"><div><div class="cat">${esc((c.displayName || c.name || "").toUpperCase())}</div>
+          <div class="who">${esc(ld.athlete?.displayName || "")}</div></div>
+          <div class="val">${esc(ld.displayValue || "")}</div></div>`;
+      }).join("")}
+    </div>`;
+  };
+  const html = card(h, "home") + card(a, "away");
+  if (!html) return `<div class="empty"><div class="big">🏅</div>Leaders will appear here closer to kickoff.</div>`;
+  return `${pre ? `<div class="statnote">SEASON LEADERS</div>` : ""}<div class="leaders">${html}</div>`;
 }
 
 function renderLineups(s) {
@@ -712,6 +1139,28 @@ function renderLineups(s) {
   </div>`;
 }
 
+function setSport(sport) {
+  if (sport !== "fifa" && sport !== "nfl") return;
+  if (state.sport === sport && state.events.length) return;
+  state.sport = sport;
+  try { localStorage.setItem("tesfifa.sport", sport); } catch {}
+  state.events = [];
+  state.selId = null;
+  state.summary = null;
+  state.lastScores = {};
+  state.tab = "feed";
+  renderMain._sc = {};
+  renderMain._id = null;
+  $("chips").innerHTML = "";
+  $("main").innerHTML = "";
+  $("roundLbl").textContent = "";
+  applySportChrome();
+  state.countdown = -1;
+  refresh();
+}
+
+document.querySelectorAll(".sportbtn").forEach(b => b.addEventListener("click", () => setSport(b.dataset.sport)));
+
 /* ---------------- refresh loop ---------------- */
 setInterval(() => {
   state.countdown = Math.max(0, state.countdown - 1);
@@ -721,6 +1170,7 @@ setInterval(() => {
   if (state.countdown === 0) { state.countdown = -1; refresh(); }
 }, 1000);
 
+applySportChrome();
 refresh();
 </script>
 </body>
